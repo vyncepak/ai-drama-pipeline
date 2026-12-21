@@ -5,7 +5,7 @@ from xml.etree import ElementTree as ET
 import requests
 
 REDDIT_SUBS = ["AmItheAsshole", "nosleep", "TrueOffMyChest"]
-GEMINI_MODEL = "gemini-1.5-flash"
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
 GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 
 
@@ -30,6 +30,7 @@ def fetch_reddit():
                 headers={"User-Agent": "ai-drama-pipeline/1.0"},
                 timeout=15,
             )
+            r.raise_for_status()
             data = r.json()
             for c in data.get("data", {}).get("children", []):
                 d = c.get("data", {})
@@ -148,7 +149,26 @@ Return ONLY a JSON array. No prose. No markdown fences."""
         try:
             ideas = json.loads(_strip_fences(text))
             if isinstance(ideas, list) and ideas:
-                return ideas[:n]
+                normalized = []
+                for idea in ideas:
+                    if not isinstance(idea, dict):
+                        continue
+                    premise = str(idea.get("premise") or "").strip()
+                    hook = str(idea.get("hook") or "").strip()
+                    lines = [str(line).strip() for line in idea.get("script_3_lines", []) if str(line).strip()]
+                    keywords = [str(word).lower().strip() for word in idea.get("visual_keywords", []) if str(word).strip()]
+                    if not premise or not hook or len(lines) != 3:
+                        continue
+                    normalized.append({
+                        "premise": premise,
+                        "hook": hook[:95],
+                        "category": str(idea.get("category") or "Confession Drama"),
+                        "script_3_lines": lines[:3],
+                        "visual_keywords": (keywords or ["drama", "cinematic"])[:5],
+                        "is_trend_based": bool(idea.get("is_trend_based", False)),
+                    })
+                if normalized:
+                    return normalized[:n]
         except Exception as e:
             print(f"[gemini parse] {e}")
 

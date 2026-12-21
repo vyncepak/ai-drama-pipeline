@@ -8,13 +8,19 @@ TT_INBOX_INIT = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
 
 
 def _youtube_access_token() -> str:
-    secret_json = os.environ["YOUTUBE_CLIENT_SECRET_JSON"]
-    install = json.loads(secret_json)
+    secret_json = os.environ.get("YOUTUBE_CLIENT_SECRET_JSON", "")
+    refresh_token = os.environ.get("YOUTUBE_REFRESH_TOKEN", "")
+    if not secret_json or not refresh_token:
+        raise RuntimeError("YouTube credentials are not configured")
+    try:
+        install = json.loads(secret_json)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("YOUTUBE_CLIENT_SECRET_JSON is not valid JSON") from exc
     info = install.get("installed") or install.get("web") or install
     r = requests.post(YT_TOKEN_URL, data={
         "client_id": info["client_id"],
         "client_secret": info["client_secret"],
-        "refresh_token": os.environ["YOUTUBE_REFRESH_TOKEN"],
+        "refresh_token": refresh_token,
         "grant_type": "refresh_token",
     }, timeout=30)
     r.raise_for_status()
@@ -60,11 +66,16 @@ def upload_youtube(video_path: str, title: str, description: str,
 
 
 def _tiktok_access_token() -> str:
+    client_key = os.environ.get("TIKTOK_CLIENT_KEY", "")
+    client_secret = os.environ.get("TIKTOK_CLIENT_SECRET", "")
+    refresh_token = os.environ.get("TIKTOK_REFRESH_TOKEN", "")
+    if not (client_key and client_secret and refresh_token):
+        raise RuntimeError("TikTok credentials are not configured")
     r = requests.post(TT_TOKEN_URL, data={
-        "client_key": os.environ["TIKTOK_CLIENT_KEY"],
-        "client_secret": os.environ["TIKTOK_CLIENT_SECRET"],
+        "client_key": client_key,
+        "client_secret": client_secret,
         "grant_type": "refresh_token",
-        "refresh_token": os.environ["TIKTOK_REFRESH_TOKEN"],
+        "refresh_token": refresh_token,
     }, timeout=30)
     r.raise_for_status()
     return r.json()["access_token"]

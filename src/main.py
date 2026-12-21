@@ -1,7 +1,7 @@
 """Entrypoint. Reads ACTION and IDEA_ID env vars, dispatches to handlers.
    Storage hygiene: all video work happens in /tmp; .mp4 never committed."""
 import os, json, shutil, tempfile, traceback, random, sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,9 +17,25 @@ STATS_PATH   = ROOT / "docs" / "stats.json"
 TITLE_PREFIXES = ["The truth about", "Nobody expected this:", "She said one thing:", "POV:"]
 
 
-def _load(p, default):  return json.loads(p.read_text()) if p.exists() else default
+def _load(p, default):
+    if not p.exists():
+        return default
+    try:
+        value = json.loads(p.read_text())
+    except (json.JSONDecodeError, OSError) as exc:
+        print(f"[storage] could not read {p}: {exc}")
+        return default
+    if isinstance(default, list) and not isinstance(value, list):
+        print(f"[storage] invalid array format in {p}; resetting")
+        return default
+    if isinstance(default, dict) and not isinstance(value, dict):
+        print(f"[storage] invalid object format in {p}; resetting")
+        return default
+    return value
 def _save(p, obj):      p.write_text(json.dumps(obj, indent=2, ensure_ascii=False))
-def _utcnow():          return datetime.utcnow()
+def _utcnow():          return datetime.now(timezone.utc)
+def _iso_z(dt):
+    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def _posted_today(history):
@@ -68,7 +84,7 @@ def _generate_into_queue(n, config, guard):
         if not guard.premise_ok(idea.get("premise", ""), idea.get("hook", "")):
             continue
         idea["id"] = f"idea-{_utcnow().strftime('%Y%m%d%H%M%S')}-{added}"
-        idea["created_at"] = _utcnow().isoformat() + "Z"
+        idea["created_at"] = _iso_z(_utcnow())
         idea["status"] = "pending"
         queue.append(idea); added += 1
     _save(QUEUE_PATH, queue)
@@ -114,7 +130,7 @@ def _render_and_upload(idea, config, guard, history, stats):
             "id": idea.get("id"), "premise": idea.get("premise"),
             "hook": idea.get("hook"), "category": idea.get("category"),
             "orientation": config["orientation"], "duration": config["duration"],
-            "posted_at": now.isoformat() + "Z", "posting_hour": now.hour,
+            "posted_at": _iso_z(now), "posting_hour": now.hour,
             "youtube_video_id": yt_video_id, "tiktok_video_id": tt_publish_id,
             "youtube_views": 0, "tiktok_views": 0,
             "used_assets": {

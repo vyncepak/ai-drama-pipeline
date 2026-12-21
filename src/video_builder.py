@@ -49,6 +49,9 @@ def _fetch_pollinations(prompt: str, w: int, h: int, seed: int, out_path: str) -
         headers["Authorization"] = f"Bearer {key}"
     r = requests.get(url, headers=headers, timeout=90)
     r.raise_for_status()
+    content_type = r.headers.get("Content-Type", "")
+    if "image" not in content_type.lower() or len(r.content) < 100:
+        raise RuntimeError("Pollinations did not return a valid image")
     with open(out_path, "wb") as f:
         f.write(r.content)
 
@@ -209,8 +212,11 @@ def _final_compose(silent_video, audio_path, music_path, ass_path, out_path, dur
 
 def build_video(idea, orientation, duration, guard, workdir: str, out_path: str):
     w, h = _dims(orientation)
-    target = TARGET_SECS[duration]
-    lines = idea["script_3_lines"][:3]
+    target = TARGET_SECS.get(duration, TARGET_SECS["30s"])
+    raw_lines = idea.get("script_3_lines") or []
+    lines = [str(line).strip() for line in raw_lines if str(line).strip()][:3]
+    if not lines:
+        lines = [str(idea.get("hook") or idea.get("premise") or "A dramatic story unfolds.")]
     keywords = idea.get("visual_keywords") or ["drama", "cinematic"]
 
     for _ in range(30):
@@ -274,7 +280,7 @@ def build_video(idea, orientation, duration, guard, workdir: str, out_path: str)
             _fetch_pollinations(prompt, w, h, seed, img_path)
             direction = random.choice(["zoom-in", "zoom-out", "pan-left", "pan-right"])
             _scene_from_image(img_path, scene_path, vd, w, h, direction)
-            hsh = hashlib.sha256((prompt + str(seed)).encode()).hexdigest()[:16]
+            hsh = hashlib.sha256(prompt.strip().lower().encode()).hexdigest()[:16]
             used_hashes.append(hsh)
         scenes.append(scene_path)
 
