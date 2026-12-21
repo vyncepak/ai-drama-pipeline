@@ -2,7 +2,7 @@
 and rewrites recommended_hours via an Epsilon-Greedy Multi-Armed Bandit
 (80% exploitation of top-3 historical hours, 20% exploration of untested hours)."""
 import os, json, random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import requests
 
@@ -83,17 +83,28 @@ def _tiktok_access_token() -> str:
     return r.json()["access_token"]
 
 
+def _parse_timestamp(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
 def _bandit_hours(history, daily_count: int) -> list:
     by_hour = {}
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     recent_cutoff = now - timedelta(hours=48)
     for h in history:
         posted_at = h.get("posted_at")
         if not posted_at:
             continue
-        try:
-            ts = datetime.fromisoformat(posted_at.replace("Z", ""))
-        except Exception:
+        ts = _parse_timestamp(posted_at)
+        if ts is None:
             continue
         hour = ts.hour
         views = (h.get("youtube_views", 0) or 0) + (h.get("tiktok_views", 0) or 0)
@@ -143,9 +154,16 @@ def _recommend(config):
 
 
 def main():
-    config = json.loads((ROOT / "data" / "config.json").read_text())
+    config_path = ROOT / "data" / "config.json"
+    config = json.loads(config_path.read_text()) if config_path.exists() else {}
+    if not isinstance(config, dict):
+        config = {}
     history = json.loads(HISTORY_PATH.read_text()) if HISTORY_PATH.exists() else []
+    if not isinstance(history, list):
+        history = []
     stats = json.loads(STATS_PATH.read_text()) if STATS_PATH.exists() else {}
+    if not isinstance(stats, dict):
+        stats = {}
 
     yt_token = tt_token = ""
     try:    yt_token = _youtube_access_token()
@@ -159,11 +177,9 @@ def main():
 
     for h in history:
         hour = None
-        if h.get("posted_at"):
-            try:
-                hour = datetime.fromisoformat(h["posted_at"].replace("Z", "")).hour
-            except Exception:
-                pass
+        ts = _parse_timestamp(h.get("posted_at"))
+        if ts is not None:
+            hour = ts.hour
         if yt_token and h.get("youtube_video_id"):
             try:
                 s = _youtube_stats(h["youtube_video_id"], yt_token)
@@ -198,7 +214,7 @@ def main():
     stats["tiktok"] = {**tt_total, "hourly_views": hourly_views["tiktok"]}
     stats["recommended_hours"] = _bandit_hours(history, config["daily_count"])
     stats["recommended"] = _recommend(config)
-    stats["last_updated"] = datetime.utcnow().isoformat() + "Z"
+    stats["last_updated"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     STATS_PATH.write_text(json.dumps(stats, indent=2))
     print(f"[optimizer] updated stats -> recommended_hours={stats['recommended_hours']}")
 
