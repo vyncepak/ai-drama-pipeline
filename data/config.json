@@ -1,0 +1,15 @@
+{
+  "mode": "manual",
+  "daily_count": 5,
+  "orientation": "portrait",
+  "duration": "30s",
+  "active_categories": [
+    "Confession Drama",
+    "Mystery/Cliffhanger",
+    "Workplace Revenge",
+    "Plot-Twist Micro-Fiction",
+    "Moral Dilemma",
+    "Trend-Jacking Fiction"
+  ],
+  "auto_adapt_demand": false
+}

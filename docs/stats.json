@@ -1,0 +1,42 @@
+{
+  "updated_at": null,
+  "summary": {
+    "total_videos": 0,
+    "total_views": 0,
+    "total_likes": 0,
+    "total_comments": 0,
+    "total_shares": 0,
+    "avg_views_per_video": 0,
+    "engagement_rate": 0
+  },
+  "platforms": {
+    "youtube": {
+      "connected": false,
+      "videos": 0,
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "subscribers": 0,
+      "top_video": null
+    },
+    "tiktok": {
+      "connected": false,
+      "videos": 0,
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "shares": 0,
+      "followers": 0,
+      "top_video": null
+    }
+  },
+  "videos": [],
+  "recommendations": {
+    "best_posting_hours_utc": [17, 20, 23],
+    "top_categories": [],
+    "best_duration_seconds": 60,
+    "notes": [
+      "No analytics data fetched yet. Connect YouTube and TikTok secrets, then run the Analytics workflow."
+    ]
+  }
+}

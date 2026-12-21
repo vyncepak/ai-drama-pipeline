@@ -1,0 +1,20 @@
+# Core HTTP & parsing
+requests>=2.32.0
+feedparser>=6.0.11
+python-dotenv>=1.0.1
+
+# AI script & image generation (optional providers, graceful fallbacks built in)
+google-genai>=1.0.0
+openai>=1.50.0
+
+# Voice synthesis (free Microsoft Edge neural TTS, no API key required)
+edge-tts>=6.1.12
+
+# Image & caption processing
+Pillow>=10.4.0
+
+# YouTube Data API v3 upload & analytics
+google-api-python-client>=2.149.0
+google-auth>=2.35.0
+google-auth-oauthlib>=1.2.1
+google-auth-httplib2>=0.2.0

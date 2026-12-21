@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — AI Drama Pipeline</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-3xl mx-auto px-4 py-12 space-y-6">
+    <a href="index.html" class="text-indigo-400 text-sm">← Back to Dashboard</a>
+    <h1 class="text-3xl font-bold">Privacy Policy</h1>
+    <p class="text-sm text-slate-400">Last updated: 2026-01-01</p>
+    <section class="space-y-4 text-slate-300">
+      <h2 class="text-xl font-semibold text-white">1. Data We Store</h2>
+      <p>The Service stores the following in your GitHub repository: video metadata, titles, categories, used-asset
+        identifiers (hashes), posting timestamps, and analytics. Video and audio files are never committed.</p>
+      <h2 class="text-xl font-semibold text-white">2. Credentials</h2>
+      <p>API keys and OAuth tokens live only in GitHub encrypted Secrets. Your GitHub PAT is stored only in your
+        browser's localStorage and is sent only to the GitHub API over HTTPS.</p>
+      <h2 class="text-xl font-semibold text-white">3. Third-Party Services</h2>
+      <p>The Service sends data to: Google Gemini (prompts, trend titles), Pollinations.ai (image prompts), Pixabay
+        (search queries), edge-tts (script text for voice synthesis), YouTube Data API (uploads), TikTok Content Posting
+        API (uploads). Each service has its own privacy policy.</p>
+      <h2 class="text-xl font-semibold text-white">4. Analytics</h2>
+      <p>YouTube and TikTok view/like/comment counts are stored in <code>docs/stats.json</code>, which is publicly
+        visible on GitHub Pages if the repository is public. No personally identifiable information is collected.</p>
+      <h2 class="text-xl font-semibold text-white">5. Data Retention</h2>
+      <p>History is retained indefinitely unless you delete <code>data/history.json</code>. To fully wipe stored data,
+        delete the repository and revoke all API keys in each provider's console.</p>
+      <h2 class="text-xl font-semibold text-white">6. Your Rights</h2>
+      <p>You have full control over all stored data via the repository: delete any file, revoke any API key, or remove
+        any GitHub Secret at any time.</p>
+      <h2 class="text-xl font-semibold text-white">7. Contact</h2>
+      <p>For privacy concerns, open an issue in the repository.</p>
+    </section>
+  </div>
+</body>
+
+</html>

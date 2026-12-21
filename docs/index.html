@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Drama Pipeline — Control Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .tab-active {
+      border-bottom: 2px solid #6366f1;
+      color: #818cf8;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <header class="border-b border-slate-800 bg-slate-900/70 sticky top-0 z-40 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-500 flex items-center justify-center font-bold">A</div>
+        <div>
+          <div class="font-semibold">AI Drama Pipeline</div>
+          <div class="text-xs text-slate-400" id="repoLabel">—</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="patStatus" class="text-xs px-2 py-1 rounded bg-slate-800 text-slate-400">PAT not set</span>
+        <button onclick="openSettings()" class="px-3 py-1.5 text-sm bg-slate-800 hover:bg-slate-700 rounded-lg">⚙
+          Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <section class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <div class="font-semibold">Mode</div>
+          <div class="text-xs text-slate-400">Automate: runs on schedule. Manual: ideas wait for approval.</div>
+        </div>
+        <div class="flex gap-2">
+          <button id="btnManual" onclick="setMode('manual')"
+            class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700">Manual</button>
+          <button id="btnAuto" onclick="setMode('automate')"
+            class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700">Automate</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-slate-900 rounded-xl p-4 border border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold">Settings</h2>
+        <button onclick="applyRecommendations()"
+          class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg">✨ Apply All Recommended</button>
+      </div>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-sm">Daily Videos</label>
+            <span id="recCount"
+              class="text-xs px-2 py-0.5 rounded-full bg-emerald-600/20 text-emerald-400 hidden"></span>
+          </div>
+          <input type="range" id="dailyCount" min="1" max="5" value="5" class="w-full accent-indigo-500">
+          <div class="text-xs text-slate-400 mt-1"><span id="dailyCountLabel">5</span> per day</div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-sm">Orientation</label>
+            <span id="recOrient"
+              class="text-xs px-2 py-0.5 rounded-full bg-emerald-600/20 text-emerald-400 hidden"></span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="setOrientation('portrait')" id="orientPortrait"
+              class="flex-1 px-3 py-2 rounded-lg text-sm bg-slate-800">Portrait 9:16</button>
+            <button onclick="setOrientation('landscape')" id="orientLandscape"
+              class="flex-1 px-3 py-2 rounded-lg text-sm bg-slate-800">Landscape 16:9</button>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-sm">Duration</label>
+            <span id="recDuration"
+              class="text-xs px-2 py-0.5 rounded-full bg-emerald-600/20 text-emerald-400 hidden"></span>
+          </div>
+          <select id="duration" class="w-full px-3 py-2 rounded-lg bg-slate-800 text-sm">
+            <option value="15s">15s</option>
+            <option value="30s" selected>30s</option>
+            <option value="45s">45s</option>
+            <option value="60s">60s</option>
+            <option value="3m">3m</option>
+          </select>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-sm">Categories</label>
+            <span id="recCategories"
+              class="text-xs px-2 py-0.5 rounded-full bg-emerald-600/20 text-emerald-400 hidden"></span>
+          </div>
+          <div id="categoriesList" class="space-y-1 text-sm max-h-32 overflow-y-auto"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" id="autoAdapt" class="accent-indigo-500">
+          <span>Auto-adapt to demand shifts</span>
+        </label>
+        <button onclick="saveConfig()"
+          class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium">Save Settings</button>
+      </div>
+    </section>
+
+    <section class="grid md:grid-cols-3 gap-3">
+      <button onclick="triggerAction('run_auto')" class="p-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-left">
+        <div class="font-semibold">▶ Run Pipeline Now</div>
+        <div class="text-xs opacity-80 mt-1">Generate + render + upload</div>
+      </button>
+      <button onclick="triggerAction('generate_ideas')"
+        class="p-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-left">
+        <div class="font-semibold">💡 Generate Ideas</div>
+        <div class="text-xs opacity-80 mt-1">Scout trends → queue</div>
+      </button>
+      <button onclick="refreshAll()" class="p-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-left">
+        <div class="font-semibold">🔄 Refresh</div>
+        <div class="text-xs opacity-80 mt-1">Reload from GitHub</div>
+      </button>
+    </section>
+
+    <section class="bg-slate-900 rounded-xl border border-slate-800">
+      <div class="flex border-b border-slate-800 overflow-x-auto">
+        <button onclick="setTab('youtube')" id="tabYoutube" class="px-4 py-3 text-sm whitespace-nowrap">YouTube</button>
+        <button onclick="setTab('tiktok')" id="tabTiktok" class="px-4 py-3 text-sm whitespace-nowrap">TikTok</button>
+        <button onclick="setTab('ideas')" id="tabIdeas" class="px-4 py-3 text-sm whitespace-nowrap">Idea Lab <span
+            id="queueCount" class="ml-1 text-xs bg-amber-600 px-1.5 rounded-full">0</span></button>
+        <button onclick="setTab('logs')" id="tabLogs" class="px-4 py-3 text-sm whitespace-nowrap">Logs</button>
+      </div>
+
+      <div id="panelYoutube" class="p-4">
+        <div class="grid md:grid-cols-4 gap-3 mb-4">
+          <div class="bg-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Total Views</div>
+            <div id="ytViews" class="text-2xl font-bold">—</div>
+          </div>
+          <div class="bg-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Total Likes</div>
+            <div id="ytLikes" class="text-2xl font-bold">—</div>
+          </div>
+          <div class="bg-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Comments</div>
+            <div id="ytComments" class="text-2xl font-bold">—</div>
+          </div>
+          <div class="bg-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Videos</div>
+            <div id="ytVideos" class="text-2xl font-bold">—</div>
+          </div>
+        </div>
+        <div class="bg-slate-800 rounded-lg p-4">
+          <div class="text-sm mb-3">Views by Posting Hour (UTC)</div>
+          <canvas id="ytChart" height="120"></canvas>
+        </div>
+      </div>
+
+      <div id="panelTiktok" class="p-4 hidden">
+        <div class="grid md:grid-cols-4 gap-3 mb-4">
+          <div class="bg-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Total Views</div>
+            <div id="ttViews" class="text-2xl font-bold">—</div>
+          </div>
+          <div class="bg-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Total Likes</div>
+            <div id="ttLikes" class="text-2xl font-bold">—</div>
+          </div>
+          <div class="bg-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Comments</div>
+            <div id="ttComments" class="text-2xl font-bold">—</div>
+          </div>
+          <div class="bg-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Videos</div>
+            <div id="ttVideos" class="text-2xl font-bold">—</div>
+          </div>
+        </div>
+        <div class="bg-slate-800 rounded-lg p-4">
+          <div class="text-sm mb-3">Views by Posting Hour (UTC)</div>
+          <canvas id="ttChart" height="120"></canvas>
+        </div>
+      </div>
+
+      <div id="panelIdeas" class="p-4 hidden space-y-3">
+        <div id="ideasList" class="space-y-3"></div>
+      </div>
+
+      <div id="panelLogs" class="p-4 hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-xs text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="text-left py-2">Time</th>
+                <th class="text-left py-2">Hook</th>
+                <th class="text-left py-2">Category</th>
+                <th class="text-right py-2">YT</th>
+                <th class="text-right py-2">TT</th>
+                <th class="text-left py-2">Orient</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 rounded-xl border border-slate-800 p-6 max-w-md w-full">
+      <h2 class="font-semibold mb-4">GitHub Connection</h2>
+      <div class="space-y-3">
+        <div><label class="text-sm text-slate-400">Owner</label>
+          <input id="inputOwner" type="text" value="vyncepak"
+            class="w-full mt-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700">
+        </div>
+        <div><label class="text-sm text-slate-400">Repository</label>
+          <input id="inputRepo" type="text" value="ai-drama-pipeline"
+            class="w-full mt-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700">
+        </div>
+        <div><label class="text-sm text-slate-400">Fine-Grained PAT (contents:write, actions:write)</label>
+          <input id="inputPat" type="password" placeholder="github_pat_..."
+            class="w-full mt-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700">
+          <div class="text-xs text-slate-500 mt-1">Stored only in this browser's localStorage.</div>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button onclick="closeSettings()" class="flex-1 px-3 py-2 bg-slate-800 rounded-lg text-sm">Cancel</button>
+        <button onclick="saveSettings()" class="flex-1 px-3 py-2 bg-indigo-600 rounded-lg text-sm">Save &
+          Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ALL_CATEGORIES = ['Confession Drama', 'Mystery/Cliffhanger', 'Workplace Revenge',
+      'Plot-Twist Micro-Fiction', 'Moral Dilemma', 'Trend-Jacking Fiction'];
+
+    const state = {
+      owner: localStorage.getItem('gh_owner') || 'vyncepak',
+      repo: localStorage.getItem('gh_repo') || 'ai-drama-pipeline',
+      pat: localStorage.getItem('gh_pat') || '',
+      config: null, queue: [], stats: null, history: [], tab: 'youtube'
+    };
+
+    async function ghGet(path) {
+      const r = await fetch(`https://api.github.com/repos/${state.owner}/${state.repo}/contents/${path}?ref=main`,
+        { headers: { 'Authorization': `Bearer ${state.pat}`, 'Accept': 'application/vnd.github+json' } });
+      if (!r.ok) throw new Error(`GET ${path}: ${r.status}`);
+      const d = await r.json();
+      return { sha: d.sha, data: JSON.parse(atob(d.content.replace(/\s/g, ''))) };
+    }
+    async function ghPut(path, data, message) {
+      const cur = await ghGet(path);
+      const r = await fetch(`https://api.github.com/repos/${state.owner}/${state.repo}/contents/${path}`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${state.pat}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, content: btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2)))), sha: cur.sha, branch: 'main' })
+      });
+      if (!r.ok) throw new Error(`PUT ${path}: ${r.status}`);
+    }
+    async function ghDispatch(action, ideaId) {
+      const r = await fetch(`https://api.github.com/repos/${state.owner}/${state.repo}/actions/workflows/worker.yml/dispatches`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${state.pat}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main', inputs: { action, idea_id: ideaId || '' } })
+      });
+      if (!r.ok) throw new Error(`dispatch: ${r.status}`);
+    }
+
+    function toast(msg, type = 'info') {
+      const d = document.createElement('div');
+      d.className = `fixed bottom-4 right-4 px-4 py-2 rounded-lg text-sm font-medium z-50 ${type === 'error' ? 'bg-red-600' : 'bg-emerald-600'}`;
+      d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
+    }
+    function openSettings() {
+      inputOwner.value = state.owner; inputRepo.value = state.repo; inputPat.value = state.pat;
+      settingsModal.classList.remove('hidden');
+    }
+    function closeSettings() { settingsModal.classList.add('hidden'); }
+    function saveSettings() {
+      state.owner = inputOwner.value.trim(); state.repo = inputRepo.value.trim(); state.pat = inputPat.value.trim();
+      localStorage.setItem('gh_owner', state.owner);
+      localStorage.setItem('gh_repo', state.repo);
+      localStorage.setItem('gh_pat', state.pat);
+      closeSettings(); refreshAll();
+    }
+    function updatePatStatus() {
+      const el = patStatus;
+      if (state.pat) { el.textContent = '✓ Connected'; el.className = 'text-xs px-2 py-1 rounded bg-emerald-600/20 text-emerald-400'; }
+      else { el.textContent = 'PAT not set'; el.className = 'text-xs px-2 py-1 rounded bg-slate-800 text-slate-400'; }
+      repoLabel.textContent = `${state.owner}/${state.repo}`;
+    }
+
+    function renderConfig() {
+      const c = state.config; if (!c) return;
+      dailyCount.value = c.daily_count || 5; dailyCountLabel.textContent = dailyCount.value;
+      duration.value = c.duration || '30s'; autoAdapt.checked = !!c.auto_adapt_demand;
+      setOrientationVisual(c.orientation || 'portrait');
+      setModeVisual(c.mode || 'manual');
+      categoriesList.innerHTML = ALL_CATEGORIES.map(cat => {
+        const id = 'cat-' + cat.replace(/\W/g, '');
+        const checked = (c.active_categories || []).includes(cat);
+        return `<label class="flex items-center gap-2"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''} class="accent-indigo-500"><span>${cat}</span></label>`;
+      }).join('');
+    }
+    function setOrientationVisual(o) {
+      orientPortrait.className = 'flex-1 px-3 py-2 rounded-lg text-sm ' + (o === 'portrait' ? 'bg-indigo-600' : 'bg-slate-800');
+      orientLandscape.className = 'flex-1 px-3 py-2 rounded-lg text-sm ' + (o === 'landscape' ? 'bg-indigo-600' : 'bg-slate-800');
+    }
+    function setModeVisual(m) {
+      btnManual.className = 'px-4 py-2 rounded-lg text-sm font-medium ' + (m === 'manual' ? 'bg-indigo-600' : 'bg-slate-800');
+      btnAuto.className = 'px-4 py-2 rounded-lg text-sm font-medium ' + (m === 'automate' ? 'bg-indigo-600' : 'bg-slate-800');
+    }
+    function setOrientation(o) { state.config.orientation = o; setOrientationVisual(o); }
+    function setMode(m) { state.config.mode = m; setModeVisual(m); saveConfig(); }
+    async function saveConfig() {
+      if (!state.config) return;
+      state.config.daily_count = parseInt(dailyCount.value);
+      state.config.duration = duration.value;
+      state.config.auto_adapt_demand = autoAdapt.checked;
+      state.config.active_categories = ALL_CATEGORIES.filter(cat => {
+        const el = document.getElementById('cat-' + cat.replace(/\W/g, ''));
+        return el && el.checked;
+      });
+      try { await ghPut('data/config.json', state.config, 'config: dashboard update'); toast('Settings saved ✓'); }
+      catch (e) { toast('Save failed: ' + e.message, 'error'); }
+    }
+
+    function renderRecommendations() {
+      const r = state.stats?.recommended; if (!r) return;
+      recCount.textContent = `✨ AI: ${r.daily_count}/day`; recCount.classList.remove('hidden');
+      recOrient.textContent = `✨ AI: ${r.orientation}`; recOrient.classList.remove('hidden');
+      recDuration.textContent = `✨ AI: ${r.duration}`; recDuration.classList.remove('hidden');
+      if (r.categories?.length) {
+        recCategories.textContent = `✨ AI: ${r.categories[0]}`; recCategories.classList.remove('hidden');
+      }
+    }
+    function applyRecommendations() {
+      const r = state.stats?.recommended;
+      if (!r) return toast('No recommendations yet', 'error');
+      state.config.daily_count = r.daily_count || state.config.daily_count;
+      state.config.orientation = r.orientation || state.config.orientation;
+      state.config.duration = r.duration || state.config.duration;
+      if (r.categories?.length) state.config.active_categories = r.categories;
+      renderConfig(); saveConfig(); toast('Applied recommendations ✓');
+    }
+
+    function renderStats() {
+      const s = state.stats; if (!s) return;
+      const yt = s.youtube || {}, tt = s.tiktok || {};
+      ytViews.textContent = (yt.total_views || 0).toLocaleString();
+      ytLikes.textContent = (yt.total_likes || 0).toLocaleString();
+      ytComments.textContent = (yt.total_comments || 0).toLocaleString();
+      ytVideos.textContent = (yt.videos || 0).toLocaleString();
+      ttViews.textContent = (tt.total_views || 0).toLocaleString();
+      ttLikes.textContent = (tt.total_likes || 0).toLocaleString();
+      ttComments.textContent = (tt.total_comments || 0).toLocaleString();
+      ttVideos.textContent = (tt.videos || 0).toLocaleString();
+      drawHourChart('ytChart', yt.hourly_views || {}, 'rgba(239,68,68,0.7)');
+      drawHourChart('ttChart', tt.hourly_views || {}, 'rgba(99,102,241,0.7)');
+    }
+    function drawHourChart(canvasId, hourly, color) {
+      const ctx = document.getElementById(canvasId); if (!ctx) return;
+      const labels = Array.from({ length: 24 }, (_, i) => i + 'h');
+      const data = labels.map((_, i) => hourly[i] || hourly[String(i)] || 0);
+      const existing = Chart.getChart(ctx); if (existing) existing.destroy();
+      new Chart(ctx, {
+        type: 'bar', data: { labels, datasets: [{ label: 'Views', data, backgroundColor: color, borderRadius: 3 }] },
+        options: {
+          responsive: true, plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } },
+            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderIdeas() {
+      queueCount.textContent = state.queue.length;
+      if (!state.queue.length) {
+        ideasList.innerHTML = `<div class="text-center text-slate-500 py-8">No ideas queued. Click "Generate Ideas".</div>`;
+        return;
+      }
+      ideasList.innerHTML = state.queue.map(idea => `
+    <div class="bg-slate-800 rounded-lg p-4">
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <div>
+          <div class="font-semibold text-sm">${esc(idea.hook || idea.premise)}</div>
+          <div class="text-xs text-slate-400 mt-1">${esc(idea.category || '')} · ${idea.is_trend_based ? '🔥 Trend' : '📚 Evergreen'}</div>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button onclick="approveIdea('${idea.id}')" class="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 rounded-lg">✓ Approve</button>
+          <button onclick="rejectIdea('${idea.id}')"  class="px-3 py-1.5 text-xs bg-red-600 hover:bg-red-500 rounded-lg">✕ Reject</button>
+        </div>
+      </div>
+      <div class="text-sm text-slate-300 space-y-1 mt-2 pl-3 border-l-2 border-indigo-500">
+        ${(idea.script_3_lines || []).map(l => `<div>${esc(l)}</div>`).join('')}
+      </div>
+    </div>`).join('');
+    }
+    function esc(s) { return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    async function approveIdea(id) {
+      try { await ghDispatch('approve_id', id); toast('Approved — rendering will start'); }
+      catch (e) { toast('Failed: ' + e.message, 'error'); }
+    }
+    async function rejectIdea(id) {
+      try {
+        const newQueue = state.queue.filter(i => i.id !== id);
+        await ghPut('data/queue.json', newQueue, `queue: reject ${id}`);
+        state.queue = newQueue; renderIdeas(); toast('Rejected');
+      } catch (e) { toast('Failed: ' + e.message, 'error'); }
+    }
+
+    function renderLogs() {
+      if (!state.history.length) { logsBody.innerHTML = `<tr><td colspan="6" class="text-center text-slate-500 py-8">No videos yet.</td></tr>`; return; }
+      logsBody.innerHTML = state.history.slice().reverse().map(h => `
+    <tr class="border-b border-slate-800">
+      <td class="py-2 text-xs text-slate-400">${new Date(h.posted_at).toLocaleString()}</td>
+      <td class="py-2 truncate max-w-xs">${esc(h.hook || h.premise || '')}</td>
+      <td class="py-2 text-xs">${esc(h.category || '')}</td>
+      <td class="py-2 text-right">${(h.youtube_views || 0).toLocaleString()}</td>
+      <td class="py-2 text-right">${(h.tiktok_views || 0).toLocaleString()}</td>
+      <td class="py-2 text-xs text-slate-400">${h.orientation || ''}</td>
+    </tr>`).join('');
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      ['youtube', 'tiktok', 'ideas', 'logs'].forEach(t => {
+        const p = document.getElementById('panel' + t[0].toUpperCase() + t.slice(1));
+        const b = document.getElementById('tab' + t[0].toUpperCase() + t.slice(1));
+        p.classList.toggle('hidden', t !== tab);
+        b.classList.toggle('tab-active', t === tab);
+      });
+    }
+    async function triggerAction(action) {
+      try { await ghDispatch(action); toast(`Triggered: ${action}`); }
+      catch (e) { toast('Failed: ' + e.message, 'error'); }
+    }
+    async function refreshAll() {
+      updatePatStatus();
+      if (!state.pat) return;
+      try {
+        const [cfg, q, st] = await Promise.all([
+          ghGet('data/config.json').catch(() => ({ data: null })),
+          ghGet('data/queue.json').catch(() => ({ data: [] })),
+          ghGet('docs/stats.json').catch(() => ({ data: null }))
+        ]);
+        state.config = cfg.data || {
+          mode: 'manual', daily_count: 5, orientation: 'portrait',
+          duration: '30s', active_categories: ALL_CATEGORIES, auto_adapt_demand: false
+        };
+        state.queue = q.data || [];
+        state.stats = st.data;
+        try { state.history = (await ghGet('data/history.json')).data || []; } catch { state.history = []; }
+        renderConfig(); renderRecommendations(); renderStats(); renderIdeas(); renderLogs();
+        setTab(state.tab);
+      } catch (e) { console.error(e); toast('Refresh failed: ' + e.message, 'error'); }
+    }
+
+    dailyCount.addEventListener('input', e => { dailyCountLabel.textContent = e.target.value; });
+    window.addEventListener('DOMContentLoaded', () => {
+      updatePatStatus();
+      if (state.pat) refreshAll(); else setTimeout(openSettings, 500);
+    });
+  </script>
+</body>
+
+</html>

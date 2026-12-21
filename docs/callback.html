@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OAuth Callback — AI Drama Pipeline</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-2xl mx-auto px-4 py-12 space-y-6">
+    <h1 class="text-3xl font-bold">OAuth Callback</h1>
+    <p class="text-slate-400">This page receives OAuth redirects from Google and TikTok. Copy the authorization code
+      below and complete the token exchange in your own terminal — never paste codes into chat.</p>
+
+    <div class="bg-slate-900 rounded-lg p-4 border border-slate-800 space-y-3">
+      <div>
+        <div class="text-xs text-slate-400">Service</div>
+        <div id="service" class="font-mono">—</div>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400">Code</div>
+        <div id="code" class="font-mono break-all bg-slate-800 p-2 rounded text-sm">—</div>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400">State</div>
+        <div id="state" class="font-mono break-all bg-slate-800 p-2 rounded text-sm">—</div>
+      </div>
+      <div>
+        <div class="text-xs text-slate-400">Error</div>
+        <div id="error" class="font-mono break-all bg-slate-800 p-2 rounded text-sm">—</div>
+      </div>
+      <button onclick="copyCode()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm">Copy
+        Code</button>
+    </div>
+
+    <div class="bg-amber-900/30 border border-amber-700 rounded-lg p-4 text-sm">
+      <strong>⚠ Security note:</strong> OAuth codes are single-use and expire within minutes. Do not share this URL.
+      Complete the token exchange in your own terminal or secret-management tool.
+    </div>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code') || '';
+    const st = params.get('state') || '';
+    const err = params.get('error') || '';
+    const errD = params.get('error_description') || '';
+    const svc = (params.get('service') || (code ? 'OAuth Provider' : '—'));
+    document.getElementById('service').textContent = svc;
+    document.getElementById('code').textContent = code || '(none)';
+    document.getElementById('state').textContent = st || '(none)';
+    document.getElementById('error').textContent = err ? `${err}: ${errD}` : '(none)';
+    function copyCode() { if (!code) return; navigator.clipboard.writeText(code).then(() => alert('Code copied')); }
+  </script>
+</body>
+
+</html>
