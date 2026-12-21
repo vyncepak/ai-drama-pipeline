@@ -1,5 +1,5 @@
 {
-  "mode": "manual",
+  "mode": "automate",
   "daily_count": 1,
   "orientation": "portrait",
   "duration": "60s",
